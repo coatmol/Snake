@@ -1,0 +1,38 @@
+# Visual Studio workspace state
+.vs/
+
+# Build output
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Xx]64/
+[Xx]86/
+[Ww]in32/
+[Ii][Pp][Cc][Hh]/
+TestResults/
+
+# User-specific Visual Studio settings
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual C++ generated files
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.idb
+*.ipch
+*.iobj
+*.ipdb
+*.tlog/
+*.recipe
+*.lastbuildstate
+*.exp
+*.lib
+*.dll
+*.exe
+*.VC.db
+*.VC.VC.opendb

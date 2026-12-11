@@ -1,17 +1,34 @@
 #include <iostream>
 #include <string>
 #include <Windows.h>
+#include <conio.h>
 
 using namespace std;
+
+#define DIR_UP 0
+#define DIR_DOWN 1
+#define DIR_LEFT 2
+#define DIR_RIGHT 3
+
+#define KEY_UP 72
+#define KEY_DOWN 80
+#define KEY_LEFT 75
+#define KEY_RIGHT 77
+#define KEY_W 119
+#define KEY_S 115
+#define KEY_A 97
+#define KEY_D 100
 
 // Function prototypes
 
 void clearScreen();
 void sleepMs(int milliseconds);
+int readKey();
 
 string getDifficultyString(int difficulty);
 void showWelcome(string& playerName, int highScore);
 int showMenu(int difficulty);
+int dirFromKey(int key);
 
 int main()
 {
@@ -27,7 +44,20 @@ int main()
 		case 1:
 			clearScreen();
 
-			// TODO: Implement the game loop here
+			cout << "Game is running... Press 'q' to quit.\n";
+			while (true) {
+				int key = readKey();
+				int direction = dirFromKey(key);
+				if (direction != -1) {
+					cout << "Direction changed to: " << direction << "\n";
+				}
+				if (key == 'q') {
+					cout << "Quitting the game...\n";
+					break;
+				}
+				// Simulate game processing
+				sleepMs(100);
+			}
 
 			break;
 		case 2:
@@ -56,6 +86,13 @@ void clearScreen() {
 
 void sleepMs(int milliseconds) {
     Sleep(milliseconds);
+}
+
+int readKey() {
+	if (_kbhit()) {
+		return _getch();
+	}
+	return -1;
 }
 
 // Main loop functions
@@ -107,5 +144,24 @@ int showMenu(int difficulty) {
 		cin.clear(); // Clear the error flag on cin if a non-integer is entered
 		cin.ignore(1000, '\n'); // Ignore the rest of the line to avoid infinite loop on invalid input
 		cout << "Enter 1, 2 or 3.\n";
+	}
+}
+
+int dirFromKey(int key) {
+	switch (key) {
+	case KEY_UP:
+	case KEY_W:
+		return DIR_UP;
+	case KEY_DOWN:
+	case KEY_S:
+		return DIR_DOWN;
+	case KEY_LEFT:
+	case KEY_A:
+		return DIR_LEFT;
+	case KEY_RIGHT:
+	case KEY_D:
+		return DIR_RIGHT;
+	default:
+		return -1; // Invalid key
 	}
 }

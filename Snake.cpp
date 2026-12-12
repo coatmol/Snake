@@ -29,12 +29,14 @@ string getDifficultyString(int difficulty);
 void showWelcome(string& playerName, int highScore);
 int showMenu(int difficulty);
 int dirFromKey(int key);
+void dirToDelta(int dir, int &dRow, int &dCol);
 
 int main()
 {
 	int difficulty = 1;
 	string playerName;
 	int highScore = 0;
+	int dRow, dCol;
 
 	int choice;
 	showWelcome(playerName, highScore);
@@ -163,5 +165,15 @@ int dirFromKey(int key) {
 		return DIR_RIGHT;
 	default:
 		return -1; // Invalid key
+	}
+}
+
+//dRow means change in row, thus the new row position = row + dRow
+void dirToDelta(int dir, int &dRow, int &dCol) {
+	switch (dir) {
+		case DIR_UP: dRow = -1, dCol = 0; 
+		case DIR_RIGHT: dRow = 0, dCol = 1;
+		case DIR_DOWN: dRow = 1, dCol = 0;
+		case DIR_LEFT: dRow = 0, dCol = -1;
 	}
 }

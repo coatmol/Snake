@@ -170,9 +170,9 @@ int dirFromKey(int key) {
 //dRow means change in row, thus the new row position = row + dRow
 void dirToDelta(int dir, int &dRow, int &dCol) {
 	switch (dir) {
-		case DIR_UP: dRow = -1, dCol = 0; 
-		case DIR_RIGHT: dRow = 0, dCol = 1;
-		case DIR_DOWN: dRow = 1, dCol = 0;
+		case DIR_UP: dRow = -1, dCol = 0; break;
+		case DIR_RIGHT: dRow = 0, dCol = 1; break;
+		case DIR_DOWN: dRow = 1, dCol = 0; break;
 		case DIR_LEFT: dRow = 0, dCol = -1;
 	}
 }

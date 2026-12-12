@@ -14,10 +14,6 @@ using namespace std;
 #define KEY_DOWN 80
 #define KEY_LEFT 75
 #define KEY_RIGHT 77
-#define KEY_W 119
-#define KEY_S 115
-#define KEY_A 97
-#define KEY_D 100
 
 // Function prototypes
 
@@ -28,8 +24,10 @@ int readKey();
 string getDifficultyString(int difficulty);
 void showWelcome(string& playerName, int highScore);
 int showMenu(int difficulty);
+
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
+bool isReverse(int currentDir, int newDir);
 
 int main()
 {
@@ -149,19 +147,20 @@ int showMenu(int difficulty) {
 	}
 }
 
+// Returns the direction based on the key pressed. Returns -1 if the key is invalid.
 int dirFromKey(int key) {
 	switch (key) {
 	case KEY_UP:
-	case KEY_W:
+	case 'w':
 		return DIR_UP;
 	case KEY_DOWN:
-	case KEY_S:
+	case 's':
 		return DIR_DOWN;
 	case KEY_LEFT:
-	case KEY_A:
+	case 'a':
 		return DIR_LEFT;
 	case KEY_RIGHT:
-	case KEY_D:
+	case 'd':
 		return DIR_RIGHT;
 	default:
 		return -1; // Invalid key
@@ -176,4 +175,13 @@ void dirToDelta(int dir, int &dRow, int &dCol) {
 		case DIR_DOWN: dRow = 1, dCol = 0;
 		case DIR_LEFT: dRow = 0, dCol = -1;
 	}
+}
+
+// Returns true if the new direction is the reverse of the current direction. (Use to prevent the snake from reversing into itself)
+bool isReverse(int currentDir, int newDir) {
+	if (currentDir == DIR_UP && newDir == DIR_DOWN) return true;
+	if (currentDir == DIR_DOWN && newDir == DIR_UP) return true;
+	if (currentDir == DIR_LEFT && newDir == DIR_RIGHT) return true;
+	if (currentDir == DIR_RIGHT && newDir == DIR_LEFT) return true;
+	return false;
 }

@@ -1,5 +1,7 @@
 #include <iostream>
 #include <string>
+#include <cstdlib>
+#include <ctime>
 #include <Windows.h>
 #include <conio.h>
 
@@ -25,6 +27,7 @@ string getDifficultyString(int difficulty);
 void showWelcome(string& playerName, int highScore);
 int showMenu(int difficulty);
 
+int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
 bool isReverse(int currentDir, int newDir);
@@ -35,6 +38,7 @@ int main()
 	string playerName;
 	int highScore = 0;
 	int dRow, dCol;
+	int direction = DIR_RIGHT;
 
 	int choice;
 	showWelcome(playerName, highScore);
@@ -47,8 +51,9 @@ int main()
 			cout << "Game is running... Press 'q' to quit.\n";
 			while (true) {
 				int key = readKey();
-				int direction = dirFromKey(key);
-				if (direction != -1) {
+				int new_dir = dirFromKey(key);
+				if (new_dir != -1 && !isReverse(direction, new_dir)) {
+                    direction = new_dir;
 					cout << "Direction changed to: " << direction << "\n";
 				}
 				if (key == 'q') {
@@ -75,6 +80,12 @@ int main()
 	} while (choice != 3);
 
     return 0;
+}
+
+// Initialized the Random Number Generator
+void initRandom()
+{
+    srand(time(nullptr)); // Seed the RNG based on the current time
 }
 
 // Console-related functions
@@ -145,6 +156,13 @@ int showMenu(int difficulty) {
 		cin.ignore(1000, '\n'); // Ignore the rest of the line to avoid infinite loop on invalid input
 		cout << "Enter 1, 2 or 3.\n";
 	}
+}
+
+// Generates a random number from min-max
+int randomNumber(int min, int max)
+{
+    int random_num = (rand() % max) + min;
+    return random_num;
 }
 
 // Returns the direction based on the key pressed. Returns -1 if the key is invalid.

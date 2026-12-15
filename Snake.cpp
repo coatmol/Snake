@@ -7,30 +7,44 @@
 
 using namespace std;
 
-#define DIR_UP 0
-#define DIR_DOWN 1
-#define DIR_LEFT 2
-#define DIR_RIGHT 3
+// Game constants
 
-#define KEY_UP 72
-#define KEY_DOWN 80
-#define KEY_LEFT 75
-#define KEY_RIGHT 77
+const int DIR_UP = 0;
+const int DIR_DOWN = 1;
+const int DIR_LEFT = 2;
+const int DIR_RIGHT = 3;
+
+const int KEY_UP = 72;
+const int KEY_DOWN = 80;
+const int KEY_LEFT = 75;
+const int KEY_RIGHT = 77;
+
+const int COLOR_RED = 31;
+const int COLOR_GREEN = 32;
+const int COLOR_YELLOW = 33;
+const int COLOR_BLUE = 34;
 
 // Function prototypes
 
 void clearScreen();
 void sleepMs(int milliseconds);
+void goToXY(int x, int y);
+void setColor(int color);
+void resetColor();
+void initRandom();
 int readKey();
 
 string getDifficultyString(int difficulty);
 void showWelcome(string& playerName, int highScore);
 int showMenu(int difficulty);
+void printHud(string& playerName, int score, int highScore, int difficulty);
 
+void playGame(string& playerName, int& highScore, int difficulty);
 int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
 bool isReverse(int currentDir, int newDir);
+int speedForDifficulty(int difficulty);
 
 int main()
 {
@@ -40,6 +54,8 @@ int main()
 	int dRow, dCol;
 	int direction = DIR_RIGHT;
 
+	initRandom();
+
 	int choice;
 	showWelcome(playerName, highScore);
 	do {
@@ -48,22 +64,7 @@ int main()
 		case 1:
 			clearScreen();
 
-			cout << "Game is running... Press 'q' to quit.\n";
-			while (true) {
-				int key = readKey();
-				int new_dir = dirFromKey(key);
-				if (new_dir != -1 && !isReverse(direction, new_dir)) {
-                    direction = new_dir;
-					cout << "Direction changed to: " << direction << "\n";
-				}
-				if (key == 'q') {
-					cout << "Quitting the game...\n";
-					break;
-				}
-				// Simulate game processing
-				sleepMs(100);
-			}
-
+			playGame(playerName, highScore, difficulty);
 			break;
 		case 2:
 			cout << "Changing difficulty...\n";
@@ -93,6 +94,21 @@ void initRandom()
 void clearScreen() {
     // \033[2J clears the screen, \033[1;1H moves the cursor to the top-left
     cout << "\033[2J\033[1;1H" << flush;
+}
+
+void goToXY(int x, int y) {
+	// \033[y;xH moves the cursor to (x, y)
+	cout << "\033[" << y << ";" << x << "H" << flush;
+}
+
+void setColor(int color) {
+	// \033[<color>m sets the text color
+	cout << "\033[" << color << "m" << flush;
+}
+
+void resetColor() {
+	// \033[0m resets the text color to default
+	cout << "\033[0m" << flush;
 }
 
 void sleepMs(int milliseconds) {
@@ -158,11 +174,33 @@ int showMenu(int difficulty) {
 	}
 }
 
+void playGame(string& playerName, int& highScore, int difficulty)
+{
+	int score = 0;
+
+	while (true) {
+		printHud(playerName, score, highScore, difficulty);
+		score++; // Simulate score increment for demonstration purposes
+		// Simulate game processing
+		sleepMs(speedForDifficulty(difficulty));
+	}
+}
+
 // Generates a random number from min-max
 int randomNumber(int min, int max)
 {
-    int random_num = (rand() % max) + min;
+    int random_num = rand() % (max - min + 1) + min;
     return random_num;
+}
+
+void printHud(string& playerName, int score, int highScore, int difficulty) {
+	goToXY(1, 1);
+	cout << playerName;
+	cout << " | Score: " << score;
+	cout << " | High Score: " << highScore;
+	setColor(difficulty == 3 ? COLOR_RED : COLOR_YELLOW);
+	cout << " | Difficulty: " << getDifficultyString(difficulty) << "\n";
+	resetColor(); // Reset the color
 }
 
 // Returns the direction based on the key pressed. Returns -1 if the key is invalid.
@@ -191,7 +229,7 @@ void dirToDelta(int dir, int &dRow, int &dCol) {
 		case DIR_UP: dRow = -1, dCol = 0; break;
 		case DIR_RIGHT: dRow = 0, dCol = 1; break;
 		case DIR_DOWN: dRow = 1, dCol = 0; break;
-		case DIR_LEFT: dRow = 0, dCol = -1;
+		case DIR_LEFT: dRow = 0, dCol = -1; break;
 	}
 }
 
@@ -202,4 +240,13 @@ bool isReverse(int currentDir, int newDir) {
 	if (currentDir == DIR_LEFT && newDir == DIR_RIGHT) return true;
 	if (currentDir == DIR_RIGHT && newDir == DIR_LEFT) return true;
 	return false;
+}
+
+int speedForDifficulty(int difficulty) {
+	switch (difficulty) {
+	case 1: return 200; // Easy
+	case 2: return 150; // Medium
+	case 3: return 100; // Hard
+	default: return 200; // Default to Easy if invalid
+	}
 }

@@ -28,6 +28,7 @@ const int START_LEN = 3;
 
 // Function prototypes
 
+void clearScreen();
 void sleepMs(int milliseconds);
 void goToXY(int x, int y);
 void setColor(int color);
@@ -88,14 +89,14 @@ int main() {
 		choice = getPlayerChoice(difficulty);
 		switch (choice) {
 			case 49:
-				clrscr();
+				clearScreen();
 
 				playGame(row, column);
 				break;
 			case 50:
 				cout << "Changing difficulty...\n";
 				difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
-				clrscr();
+				clearScreen();
 				break;
 			case 51:
 				exit(0);
@@ -150,6 +151,11 @@ int readKey() {
 
 // Main loop functions
 
+void clearScreen() {
+    // \033[2J clears the screen, \033[1;1H moves the cursor to the top-left
+    cout << "\033[2J\033[1;1H" << flush;
+}
+
 string getDifficultyString(int difficulty) {
 	switch (difficulty) {
 		case 1: return "Easy";
@@ -201,7 +207,7 @@ int getPlayerChoice(int difficulty) {
 void playGame(int row[], int column[]) {
 	while (true) {
 		initSnake(row, column);
-		moveSnake(row, colum);
+		moveSnake(row, column);
 		drawFrame(row, column);
 		sleepMs(speedForDifficulty(*pDifficulty));
 	}
@@ -214,10 +220,10 @@ int randomNumber(int min, int max)
     return random_num;
 }
 
-void printHud(int score) {
+void printHud() {
 	goToXY(1, 1);
 	cout << *pPlayerName;
-	cout << " | Score: " << score;
+	cout << " | Score: " << *pScore;
 	cout << " | High Score: " << *pHighScore;
 	setColor(*pDifficulty == 3 ? COLOR_RED : COLOR_YELLOW);
 	cout << " | Difficulty: " << getDifficultyString(*pDifficulty) << "\n";
@@ -277,8 +283,8 @@ void initSnake(int row[], int column[]) {
 }
 
 void drawFrame(int row[], int col[]) {
-	clrscr();
-	printHud(*pScore);
+	clearScreen();
+	printHud();
 	int n = sizeof(row) / sizeof(row[0]);
 
 	for(int i = 1; i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)

@@ -40,7 +40,7 @@ void showWelcome(string &playerName);
 int getPlayerChoice(int difficulty);
 void printHud(int score);
 
-void playGame(int score, int row[], int column[]);
+void playGame(int row[], int column[]);
 int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
@@ -200,10 +200,9 @@ int getPlayerChoice(int difficulty) {
 
 void playGame(int row[], int column[]) {
 	while (true) {
-		drawFrame();
-		initSnake();
-		moveSnake();
-		drawFrame();
+		initSnake(row, column);
+		moveSnake(row, colum);
+		drawFrame(row, column);
 		sleepMs(speedForDifficulty(*pDifficulty));
 	}
 }
@@ -300,7 +299,6 @@ void moveSnake(int row[], int column[]) {
 	row[*pCurrentPosition+1] = row[*pCurrentPosition] + *pDRow;
 	column[*pCurrentPosition+1] = column[*pCurrentPosition] + *pDCol;
 	*pCurrentPosition += 1;
-	drawFrame(*pCurrentPosition);	
 	if ((*pCurrentPosition + 1 - *pSnakeLength) == 1) {
 		deleteFirstItemArray(row);
 		deleteFirstItemArray(column);

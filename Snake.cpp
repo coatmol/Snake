@@ -37,16 +37,19 @@ int readKey();
 
 string getDifficultyString(int difficulty);
 void showWelcome(string &playerName);
-int showMenu(int difficulty);
+int getPlayerChoice(int difficulty);
 void printHud(int score);
 
-void playGame(int &score, int row[], int column[]);
+void playGame(int score, int row[], int column[]);
 int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void getWindowSize(int &columns, int &rows);
+void initSnake(int row[], int col[]);
+void moveSnake(int row[], int col[]);
+void drawFrame(int row[], int col[]);
 void deleteFirstItemArray(int arr[]);
 
 // Getting window size
@@ -67,11 +70,12 @@ const int ROWS = tempRows; //actual window size that will be used globally
 int difficulty = 1, *pDifficulty = &difficulty;
 string playerName, *pPlayerName = &playerName;
 int highScore = 0, *pHighScore = &highScore;
+int score = 0, *pScore = &score;
 int dRow, dCol, *pDRow = &dRow, *pDCol = &dCol;
-int row[ROWS], column[COLUMNS]; //initializes the parallel arrays (that indicate position of head) 
+int row[50], column[50]; //initializes the parallel arrays (that indicate position of head), 50 is the max size of the snake 
 int direction = DIR_RIGHT, *pDirection = &direction;
 int snakeLength, *pSnakeLength = &snakeLength;
-int currentPosition = 0, *currentPosition = &currentPosition;
+int currentPosition = 0, *pCurrentPosition = &currentPosition;
 
 // main
 
@@ -86,12 +90,12 @@ int main() {
 			case 49:
 				clrscr();
 
-				playGame(*pPlayerName, *pHighScore, *pDifficulty);
+				playGame(row, column);
 				break;
 			case 50:
 				cout << "Changing difficulty...\n";
 				difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
-				clearScreen();
+				clrscr();
 				break;
 			case 51:
 				exit(0);
@@ -186,22 +190,21 @@ int getPlayerChoice(int difficulty) {
 	cout << "1. Start Game\n";
 	cout << "2. Change difficulty [current difficulty: " << getDifficultyString(difficulty) << "]\n";
 	cout << "3. Exit\n";
+	int choice;
 	do {
 		cout << "Please select an option: ";
-		int choice = getch();
+		choice = getch();
 	} while (choice != 49 || choice != 50 || choice != 51); // 49, 50, and 51 are the code for one, two and three
 	return choice;
 }
 
 void playGame(int row[], int column[]) {
-	int score = 0;
-
 	while (true) {
-		drawFrame(score);
+		drawFrame();
 		initSnake();
 		moveSnake();
 		drawFrame();
-		sleepMs(speedForDifficulty(difficulty));
+		sleepMs(speedForDifficulty(*pDifficulty));
 	}
 }
 
@@ -274,13 +277,13 @@ void initSnake(int row[], int column[]) {
 	*pDCol = 1; //sets the initial direction to the right	
 }
 
-void drawFrame(int score, int row[], int col[]) {
+void drawFrame(int row[], int col[]) {
 	clrscr();
-	printHud(score);
+	printHud(*pScore);
 	int n = sizeof(row) / sizeof(row[0]);
 
-	for(int i = 1, i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)
-		for(int j = 0, j <= COLUMNS; j++) {
+	for(int i = 1; i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)
+		for(int j = 0; j <= COLUMNS; j++) {
 			for (int k = *pCurrentPosition; k >= 0; k--) {
 				if (j == col[k] && i == row[k]) {
 					cout << "*";
@@ -295,7 +298,7 @@ void drawFrame(int score, int row[], int col[]) {
 
 void moveSnake(int row[], int column[]) {
 	row[*pCurrentPosition+1] = row[*pCurrentPosition] + *pDRow;
-	col[*pCurrentPosition+1] = col[*pCurrentPosition] + *pDCol;
+	column[*pCurrentPosition+1] = column[*pCurrentPosition] + *pDCol;
 	*pCurrentPosition += 1;
 	drawFrame(*pCurrentPosition);	
 	if ((*pCurrentPosition + 1 - *pSnakeLength) == 1) {

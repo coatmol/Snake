@@ -36,11 +36,11 @@ void initRandom();
 int readKey();
 
 string getDifficultyString(int difficulty);
-void showWelcome(string& playerName, int highScore);
+void showWelcome(string &playerName);
 int showMenu(int difficulty);
-void printHud(string& playerName, int score, int highScore, int difficulty);
+void printHud(int score);
 
-void playGame(string& playerName, int& highScore, int difficulty);
+void playGame(int &score, int row[], int column[]);
 int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
@@ -62,30 +62,31 @@ int tempCols, tempRows;
 const int COLUMNS = tempCols;
 const int ROWS = tempRows; //actual window size that will be used globally
 
+// global pointer declarations
+
+int difficulty = 1, *pDifficulty = &difficulty;
+string playerName, *pPlayerName = &playerName;
+int highScore = 0, *pHighScore = &highScore;
+int dRow, dCol, *pDRow = &dRow, *pDCol = &dCol;
+int row[ROWS], column[COLUMNS]; //initializes the parallel arrays (that indicate position of head) 
+int direction = DIR_RIGHT, *pDirection = &direction;
+int snakeLength, *pSnakeLength = &snakeLength;
+int currentPosition = 0, *currentPosition = &currentPosition;
+
 // main
 
-int main()
-{
-	int difficulty = 1, *pDifficulty = &difficulty;
-	string playerName, *pPlayerName = &playerName;
-	int highScore = 0, *pHighScore = &highScore;
-	int dRow, dCol, *pDRow = &dRow, *pDCol = &dCol;
-	int row[ROWS], column[COLUMNS]; //initializes the parallel arrays (that indicate position of head) 
-	int direction = DIR_RIGHT, *pDirection = &direction;
-	int snakeLength, *pSnakeLength = &snakeLength;
-	int currentPosition = 0, *currentPosition = &currentPosition;
-
+int main() {
 	initRandom();
 
 	int choice;
-	showWelcome(playerName, highScore);
+	showWelcome(playerName);
 	do {
 		choice = getPlayerChoice(difficulty);
 		switch (choice) {
 			case 49:
 				clrscr();
 
-				playGame(playerName, highScore, difficulty);
+				playGame(*pPlayerName, *pHighScore, *pDifficulty);
 				break;
 			case 50:
 				cout << "Changing difficulty...\n";
@@ -154,12 +155,12 @@ string getDifficultyString(int difficulty) {
 	}
 }
 
-void showWelcome(string& playerName, int highScore) {
+void showWelcome(string &playerName) {
 	clrscr();
 	cout << "===============================\n";
 	cout << "           SNAKE GAME\n";
 	cout << "===============================\n";
-	cout << "High score: " << highScore << "\n\n";
+	cout << "High score: " << *pHighScore << "\n\n";
 
 	while (true) {
 		cout << "Enter your name: ";
@@ -192,11 +193,11 @@ int getPlayerChoice(int difficulty) {
 	return choice;
 }
 
-void playGame() {
+void playGame(int row[], int column[]) {
 	int score = 0;
 
 	while (true) {
-		drawFrame();
+		drawFrame(score);
 		initSnake();
 		moveSnake();
 		drawFrame();
@@ -273,7 +274,7 @@ void initSnake(int row[], int column[]) {
 	*pDCol = 1; //sets the initial direction to the right	
 }
 
-void drawFrame(int row[], int col[]) {
+void drawFrame(int score, int row[], int col[]) {
 	clrscr();
 	printHud(score);
 	int n = sizeof(row) / sizeof(row[0]);

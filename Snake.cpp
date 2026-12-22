@@ -166,7 +166,7 @@ string getDifficultyString(int difficulty) {
 }
 
 void showWelcome(string &playerName) {
-	clrscr();
+	clearScreen();
 	cout << "===============================\n";
 	cout << "           SNAKE GAME\n";
 	cout << "===============================\n";
@@ -313,11 +313,10 @@ void moveSnake(int row[], int column[]) {
 }
 
 void deleteFirstItemArray(int arr[]) {
-	int n = sizeof(arr) / sizeof(arr[0]);
-	for (int i = 0; i < n; i++) {
+	for (int i = 0; i < *pSnakeLength; i++) {
 		n -= 1;
 		if (i == 0) {
-			for (int j = i; j < n; j++) {
+			for (int j = i; j < *pSnakeLength; j++) {
 				arr[j] = arr[j + 1];
 				
 			}

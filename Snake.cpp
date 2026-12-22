@@ -285,7 +285,6 @@ void initSnake(int row[], int column[]) {
 void drawFrame(int row[], int col[]) {
 	clearScreen();
 	printHud();
-	int n = sizeof(row) / sizeof(row[0]);
 
 	for(int i = 1; i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)
 		for(int j = 0; j <= COLUMNS; j++) {
@@ -314,7 +313,7 @@ void moveSnake(int row[], int column[]) {
 
 void deleteFirstItemArray(int arr[]) {
 	for (int i = 0; i < *pSnakeLength; i++) {
-		n -= 1;
+		*pSnakeLength -= 1;
 		if (i == 0) {
 			for (int j = i; j < *pSnakeLength; j++) {
 				arr[j] = arr[j + 1];

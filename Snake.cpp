@@ -14,19 +14,20 @@ const int DIR_DOWN = 1;
 const int DIR_LEFT = 2;
 const int DIR_RIGHT = 3;
 
-const int KEY_UP = 72;
-const int KEY_DOWN = 80;
-const int KEY_LEFT = 75;
-const int KEY_RIGHT = 77;
+const int ARROW_UP = 72;
+const int ARROW_DOWN = 80;
+const int ARROW_LEFT = 75;
+const int ARROW_RIGHT = 77;
+const int ENTER = 13;
 
 const int COLOR_RED = 31;
 const int COLOR_GREEN = 32;
 const int COLOR_YELLOW = 33;
 const int COLOR_BLUE = 34;
+const int START_LEN = 3;
 
 // Function prototypes
 
-void clearScreen();
 void sleepMs(int milliseconds);
 void goToXY(int x, int y);
 void setColor(int color);
@@ -45,38 +46,57 @@ int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
+void getWindowSize(int &columns, int &rows);
+void deleteFirstItemArray(int arr[]);
+
+// Getting window size
+
+void getWindowSize(int &columns, int &rows) {
+	CONSOLE_SCREEN_BUFFER_INFO csbi;
+	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
+	columns = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+	rows = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+}
+
+int tempCols, tempRows;
+const int COLUMNS = tempCols;
+const int ROWS = tempRows; //actual window size that will be used globally
+
+// main
 
 int main()
 {
-	int difficulty = 1;
-	string playerName;
-	int highScore = 0;
-	int dRow, dCol;
-	int direction = DIR_RIGHT;
+	int difficulty = 1, *pDifficulty = &difficulty;
+	string playerName, *pPlayerName = &playerName;
+	int highScore = 0, *pHighScore = &highScore;
+	int dRow, dCol, *pDRow = &dRow, *pDCol = &dCol;
+	int row[ROWS], column[COLUMNS]; //initializes the parallel arrays (that indicate position of head) 
+	int direction = DIR_RIGHT, *pDirection = &direction;
+	int snakeLength, *pSnakeLength = &snakeLength;
+	int currentPosition = 0, *currentPosition = &currentPosition;
 
 	initRandom();
 
 	int choice;
 	showWelcome(playerName, highScore);
 	do {
-		choice = showMenu(difficulty);
+		choice = getPlayerChoice(difficulty);
 		switch (choice) {
-		case 1:
-			clearScreen();
+			case 49:
+				clrscr();
 
-			playGame(playerName, highScore, difficulty);
-			break;
-		case 2:
-			cout << "Changing difficulty...\n";
-			difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
-			clearScreen();
-			break;
-		case 3:
-			cout << "Exiting the game. Goodbye!\n";
-			break;
-		default:
-			cout << "Invalid option. Please try again.\n";
-			break;
+				playGame(playerName, highScore, difficulty);
+				break;
+			case 50:
+				cout << "Changing difficulty...\n";
+				difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
+				clearScreen();
+				break;
+			case 51:
+				exit(0);
+			default:
+				cout << "Invalid option. Please try again.\n";
+				break;
 		}
 	} while (choice != 3);
 
@@ -90,11 +110,6 @@ void initRandom()
 }
 
 // Console-related functions
-
-void clearScreen() {
-    // \033[2J clears the screen, \033[1;1H moves the cursor to the top-left
-    cout << "\033[2J\033[1;1H" << flush;
-}
 
 void goToXY(int x, int y) {
 	// \033[y;xH moves the cursor to (x, y)
@@ -116,8 +131,14 @@ void sleepMs(int milliseconds) {
 }
 
 int readKey() {
-	if (_kbhit()) {
-		return _getch();
+	int input;
+	if (kbhit()) {
+		input = getch();
+		if (input == 0 || input == 224) {
+			return getch();
+		} else {
+			return input;
+		}
 	}
 	return -1;
 }
@@ -134,7 +155,7 @@ string getDifficultyString(int difficulty) {
 }
 
 void showWelcome(string& playerName, int highScore) {
-	clearScreen();
+	clrscr();
 	cout << "===============================\n";
 	cout << "           SNAKE GAME\n";
 	cout << "===============================\n";
@@ -159,29 +180,26 @@ void showWelcome(string& playerName, int highScore) {
 	cout << "\nGood luck, " << playerName << "!\n\n";
 }
 
-int showMenu(int difficulty) {
+int getPlayerChoice(int difficulty) {
 	cout << "Welcome to Snake Game!\n";
 	cout << "1. Start Game\n";
-	cout << "2. Difficulty [" << getDifficultyString(difficulty) << "]\n";
+	cout << "2. Change difficulty [current difficulty: " << getDifficultyString(difficulty) << "]\n";
 	cout << "3. Exit\n";
-	int choice;
-	while (true) {
+	do {
 		cout << "Please select an option: ";
-		if (cin >> choice && choice >= 1 && choice <= 3) return choice;
-		cin.clear(); // Clear the error flag on cin if a non-integer is entered
-		cin.ignore(1000, '\n'); // Ignore the rest of the line to avoid infinite loop on invalid input
-		cout << "Enter 1, 2 or 3.\n";
-	}
+		int choice = getch();
+	} while (choice != 49 || choice != 50 || choice != 51); // 49, 50, and 51 are the code for one, two and three
+	return choice;
 }
 
-void playGame(string& playerName, int& highScore, int difficulty)
-{
+void playGame() {
 	int score = 0;
 
 	while (true) {
-		printHud(playerName, score, highScore, difficulty);
-		score++; // Simulate score increment for demonstration purposes
-		// Simulate game processing
+		drawFrame();
+		initSnake();
+		moveSnake();
+		drawFrame();
 		sleepMs(speedForDifficulty(difficulty));
 	}
 }
@@ -193,30 +211,26 @@ int randomNumber(int min, int max)
     return random_num;
 }
 
-void printHud(string& playerName, int score, int highScore, int difficulty) {
+void printHud(int score) {
 	goToXY(1, 1);
-	cout << playerName;
+	cout << *pPlayerName;
 	cout << " | Score: " << score;
-	cout << " | High Score: " << highScore;
-	setColor(difficulty == 3 ? COLOR_RED : COLOR_YELLOW);
-	cout << " | Difficulty: " << getDifficultyString(difficulty) << "\n";
+	cout << " | High Score: " << *pHighScore;
+	setColor(*pDifficulty == 3 ? COLOR_RED : COLOR_YELLOW);
+	cout << " | Difficulty: " << getDifficultyString(*pDifficulty) << "\n";
 	resetColor(); // Reset the color
 }
 
 // Returns the direction based on the key pressed. Returns -1 if the key is invalid.
 int dirFromKey(int key) {
 	switch (key) {
-	case KEY_UP:
-	case 'w':
+	case ARROW_UP:
 		return DIR_UP;
-	case KEY_DOWN:
-	case 's':
+	case ARROW_DOWN:
 		return DIR_DOWN;
-	case KEY_LEFT:
-	case 'a':
+	case ARROW_LEFT:
 		return DIR_LEFT;
-	case KEY_RIGHT:
-	case 'd':
+	case ARROW_RIGHT:
 		return DIR_RIGHT;
 	default:
 		return -1; // Invalid key
@@ -248,5 +262,58 @@ int speedForDifficulty(int difficulty) {
 	case 2: return 150; // Medium
 	case 3: return 100; // Hard
 	default: return 200; // Default to Easy if invalid
+	}
+}
+
+void initSnake(int row[], int column[]) {
+	*pCurrentPosition = 0;
+	*pSnakeLength = 3;
+	row[*pCurrentPosition] = ROWS / 2; 
+	column[*pCurrentPosition] = COLUMNS / 2;
+	*pDCol = 1; //sets the initial direction to the right	
+}
+
+void drawFrame(int row[], int col[]) {
+	clrscr();
+	printHud(score);
+	int n = sizeof(row) / sizeof(row[0]);
+
+	for(int i = 1, i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)
+		for(int j = 0, j <= COLUMNS; j++) {
+			for (int k = *pCurrentPosition; k >= 0; k--) {
+				if (j == col[k] && i == row[k]) {
+					cout << "*";
+				} else {
+					cout << " ";
+				}
+			}
+		}
+	}
+}
+
+
+void moveSnake(int row[], int column[]) {
+	row[*pCurrentPosition+1] = row[*pCurrentPosition] + *pDRow;
+	col[*pCurrentPosition+1] = col[*pCurrentPosition] + *pDCol;
+	*pCurrentPosition += 1;
+	drawFrame(*pCurrentPosition);	
+	if ((*pCurrentPosition + 1 - *pSnakeLength) == 1) {
+		deleteFirstItemArray(row);
+		deleteFirstItemArray(column);
+
+	}
+}
+
+void deleteFirstItemArray(int arr[]) {
+	int n = sizeof(arr) / sizeof(arr[0]);
+	for (int i = 0; i < n; i++) {
+		n -= 1;
+		if (i == 0) {
+			for (int j = i; j < n; j++) {
+				arr[j] = arr[j + 1];
+				
+			}
+			break;
+		}
 	}
 }

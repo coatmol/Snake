@@ -35,7 +35,7 @@ void goToXY(int x, int y);
 void setColor(int color);
 void resetColor();
 void initRandom();
-int readKey();
+int readArrowKey();
 
 string getDifficultyString(int difficulty);
 void showWelcome(string &playerName);
@@ -45,7 +45,7 @@ void printHud(int score);
 void playGame();
 int randomNumber(int min, int max);
 int dirFromKey(int key);
-void dirToDelta(int dir, int &dRow, int &dCol);
+void dirToDelta(int dir);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void getWindowSize(int &columns, int &rows);
@@ -55,6 +55,7 @@ void drawFrame();
 void deleteFirstItemArray(int arr[]);
 void getWindowSize();
 void hideCursor();
+int readKeys();
 
 // global pointer declarations
 
@@ -221,8 +222,10 @@ void playGame() {
 	while (true) {
 		drawFrame();
 		moveSnake();
-		//drawFrame(row, column);
 		sleepMs(speedForDifficulty(*pDifficulty));
+		int key = readArrowKeys();
+		int dir = dirFromKey(key);
+		dirToDelta(dir);
 	}
 }
 
@@ -263,12 +266,12 @@ int dirFromKey(int key) {
 }
 
 //dRow means change in row, thus the new row position = row + dRow
-void dirToDelta(int dir, int &dRow, int &dCol) {
+void dirToDelta(int dir) {
 	switch (dir) {
-		case DIR_UP: dRow = -1, dCol = 0; break;
-		case DIR_RIGHT: dRow = 0, dCol = 1; break;
-		case DIR_DOWN: dRow = 1, dCol = 0; break;
-		case DIR_LEFT: dRow = 0, dCol = -1; break;
+		case DIR_UP: *pDRow = -1, *pDCol = 0; break;
+		case DIR_RIGHT: *pDRow = 0, *pDCol = 1; break;
+		case DIR_DOWN: *pDRow = 1, *pDCol = 0; break;
+		case DIR_LEFT: *pDRow = 0, *pDCol = -1; break;
 	}
 }
 
@@ -295,10 +298,11 @@ void initSnake() {
 	*pSnakeLength = 3;
 	*pCurrentPosition = *pSnakeLength; //head index = snakeLength
 	for(int i = 0; i <= *pSnakeLength; i++) {
-		row[i] = (*pROWS / 2) + i;
-		column[i] = (*pCOLUMNS / 2) + i;
+		row[i] = (*pROWS / 2);
+		column[i] = (*pCOLUMNS / 2);
 	}
 	*pDCol = 1; //sets the initial direction to the right	
+	*pDRow = 0;
 }
 
 void drawFrame() {

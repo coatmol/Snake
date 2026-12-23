@@ -4,6 +4,7 @@
 #include <ctime>
 #include <Windows.h>
 #include <conio.h>
+#include <algorithm>
 
 using namespace std;
 
@@ -41,33 +42,24 @@ void showWelcome(string &playerName);
 int getPlayerChoice(int difficulty);
 void printHud(int score);
 
-void playGame(int row[], int column[]);
+void playGame();
 int randomNumber(int min, int max);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void getWindowSize(int &columns, int &rows);
-void initSnake(int row[], int col[]);
-void moveSnake(int row[], int col[]);
-void drawFrame(int row[], int col[]);
+void initSnake();
+void moveSnake();
+void drawFrame();
 void deleteFirstItemArray(int arr[]);
-
-// Getting window size
-
-void getWindowSize(int &columns, int &rows) {
-	CONSOLE_SCREEN_BUFFER_INFO csbi;
-	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
-	columns = csbi.srWindow.Right - csbi.srWindow.Left + 1;
-	rows = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
-}
-
-int tempCols, tempRows;
-const int COLUMNS = tempCols;
-const int ROWS = tempRows; //actual window size that will be used globally
+void getWindowSize();
+void hideCursor();
 
 // global pointer declarations
 
+int COLUMNS, *pCOLUMNS = &COLUMNS;
+int ROWS, *pROWS = &ROWS; //actual window size that will be used globally
 int difficulty = 1, *pDifficulty = &difficulty;
 string playerName, *pPlayerName = &playerName;
 int highScore = 0, *pHighScore = &highScore;
@@ -77,11 +69,15 @@ int row[50], column[50]; //initializes the parallel arrays (that indicate positi
 int direction = DIR_RIGHT, *pDirection = &direction;
 int snakeLength, *pSnakeLength = &snakeLength;
 int currentPosition = 0, *pCurrentPosition = &currentPosition;
+string frame;
 
 // main
 
 int main() {
+	getWindowSize();
 	initRandom();
+	frame.reserve(2048);
+	frame.clear();
 
 	int choice;
 	showWelcome(playerName);
@@ -91,7 +87,7 @@ int main() {
 			case 49:
 				clearScreen();
 
-				playGame(row, column);
+				playGame();
 				break;
 			case 50:
 				cout << "Changing difficulty...\n";
@@ -110,12 +106,30 @@ int main() {
 }
 
 // Initialized the Random Number Generator
+
 void initRandom()
 {
     srand(time(nullptr)); // Seed the RNG based on the current time
 }
 
 // Console-related functions
+
+void getWindowSize() {
+	CONSOLE_SCREEN_BUFFER_INFO csbi;
+	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
+	*pCOLUMNS = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+	*pROWS = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+}
+
+void hideCursor() {
+	HANDLE hStdOut = NULL;
+    CONSOLE_CURSOR_INFO curInfo;
+
+    hStdOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    GetConsoleCursorInfo(hStdOut, &curInfo);
+    curInfo.bVisible = FALSE;
+    SetConsoleCursorInfo(hStdOut, &curInfo);
+ }
 
 void goToXY(int x, int y) {
 	// \033[y;xH moves the cursor to (x, y)
@@ -136,14 +150,12 @@ void sleepMs(int milliseconds) {
     Sleep(milliseconds);
 }
 
-int readKey() {
+int readArrowKeys() {
 	int input;
 	if (kbhit()) {
 		input = getch();
 		if (input == 0 || input == 224) {
 			return getch();
-		} else {
-			return input;
 		}
 	}
 	return -1;
@@ -200,15 +212,16 @@ int getPlayerChoice(int difficulty) {
 	do {
 		cout << "Please select an option: ";
 		choice = getch();
-	} while (choice != 49 || choice != 50 || choice != 51); // 49, 50, and 51 are the code for one, two and three
+	} while (choice != 49 && choice != 50 && choice != 51); // 49, 50, and 51 are the code for one, two and three
 	return choice;
 }
 
-void playGame(int row[], int column[]) {
+void playGame() {
+	initSnake();
 	while (true) {
-		initSnake(row, column);
-		moveSnake(row, column);
-		drawFrame(row, column);
+		drawFrame();
+		moveSnake();
+		//drawFrame(row, column);
 		sleepMs(speedForDifficulty(*pDifficulty));
 	}
 }
@@ -220,13 +233,16 @@ int randomNumber(int min, int max)
     return random_num;
 }
 
-void printHud() {
-	goToXY(1, 1);
-	cout << *pPlayerName;
-	cout << " | Score: " << *pScore;
-	cout << " | High Score: " << *pHighScore;
+void appendHud() {
+	frame.append(*pPlayerName);
+	frame.append(" | Score: ");
+	frame.append(to_string(*pScore));
+	frame.append(" | High Score: ");
+	frame.append(to_string(*pHighScore));
 	setColor(*pDifficulty == 3 ? COLOR_RED : COLOR_YELLOW);
-	cout << " | Difficulty: " << getDifficultyString(*pDifficulty) << "\n";
+	frame.append(" | Difficulty: ");
+	frame.append(getDifficultyString(*pDifficulty));
+	frame.append("\n");
 	resetColor(); // Reset the color
 }
 
@@ -274,52 +290,56 @@ int speedForDifficulty(int difficulty) {
 	}
 }
 
-void initSnake(int row[], int column[]) {
-	*pCurrentPosition = 0;
+//initializes the head of snake at position (ROWS / 2) + snakeLength
+void initSnake() {
 	*pSnakeLength = 3;
-	row[*pCurrentPosition] = ROWS / 2; 
-	column[*pCurrentPosition] = COLUMNS / 2;
+	*pCurrentPosition = *pSnakeLength; //head index = snakeLength
+	for(int i = 0; i <= *pSnakeLength; i++) {
+		row[i] = (*pROWS / 2) + i;
+		column[i] = (*pCOLUMNS / 2) + i;
+	}
 	*pDCol = 1; //sets the initial direction to the right	
 }
 
-void drawFrame(int row[], int col[]) {
-	clearScreen();
-	printHud();
+void drawFrame() {
+	hideCursor();
+	goToXY(1, 1);
 
-	for(int i = 1; i <= ROWS; i++) { // starts from the second row (to not overwrite HUD)
-		for(int j = 0; j <= COLUMNS; j++) {
-			for (int k = *pCurrentPosition; k >= 0; k--) {
-				if (j == col[k] && i == row[k]) {
-					cout << "*";
-				} else {
-					cout << " ";
+	appendHud();
+	bool isIndex = false;
+	for(int i = 1; i < *pROWS-1; i++) { // starts from the second row (to not overwrite HUD)
+		for(int j = 0; j < *pCOLUMNS; j++) {
+			isIndex = false;
+			for (int k = 0; k <= *pCurrentPosition; k++) {
+				if (i == row[k] && j == column[k]) {
+					frame.append("*");
+					isIndex = true;
 				}
 			}
+			if (!isIndex) {
+				frame.append(" ");
+			}
 		}
+		frame.append("\n");
 	}
+	cout << frame;
+	frame.clear();
 }
 
 
-void moveSnake(int row[], int column[]) {
+void moveSnake() {
 	row[*pCurrentPosition+1] = row[*pCurrentPosition] + *pDRow;
 	column[*pCurrentPosition+1] = column[*pCurrentPosition] + *pDCol;
 	*pCurrentPosition += 1;
-	if ((*pCurrentPosition + 1 - *pSnakeLength) == 1) {
+	if ((*pCurrentPosition + 1 - *pSnakeLength) >= 1) {
 		deleteFirstItemArray(row);
 		deleteFirstItemArray(column);
-
+		*pCurrentPosition -= 1;
 	}
 }
 
 void deleteFirstItemArray(int arr[]) {
-	for (int i = 0; i < *pSnakeLength; i++) {
-		*pSnakeLength -= 1;
-		if (i == 0) {
-			for (int j = i; j < *pSnakeLength; j++) {
-				arr[j] = arr[j + 1];
-				
-			}
-			break;
-		}
+	for (int j = 0; j < *pCurrentPosition; j++) {
+		arr[j] = arr[j + 1];
 	}
 }

@@ -39,11 +39,13 @@ void sleepMs(int milliseconds);
 int readArrowKeys();
 
 void clearScreen();
+void switchDifficulty(int &difficulty, int &numObstacles);
 string getDifficultyString(int difficulty);
+int getNumObstaclesFromDifficulty(int difficulty);
 void showWelcome(int &highScore, string &playerName);
 void showGameOver(string& playerName, int& score, int& highScore, int& difficulty, string& reason);
 int getPlayerChoice(int difficulty);
-void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, string &food, int xFood, int yFood);
+void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int xFood, int yFood, int numObstacles, int xObstacles[], int yObstacles[]);
 
 int randomNumber(int min, int max);
 void appendHud(string &frame, string &playerName, int &score, int &highScore, int &difficulty);
@@ -53,11 +55,12 @@ int deltaToDir(int& dRow, int& dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int row[], int column[]);
-void drawFrame(string &frame, int &currentPosition, int row[], int column[], int xFood, int yFood);
+void drawFrame(string &frame, int &currentPosition, int row[], int column[], int xFood, int yFood, int numObstacles, int xObstacles[], int yObstacles[]);
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength);
 void deleteFirstItemArray(int arr[], int &currentPosition);
-void randomiseFoodAttributes(int& xFood, int& yFood, int currentPosition, int row[], int column[]);
-bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows[], int snakeColumns[]);
+void initObstacles(int numObstacles, int xObstacles[], int yObstacles[], int xFood, int yFood, int currentPosition, int row[], int column[]);
+void randomizeFoodPosition(int& xFood, int& yFood, int numObstacles, int xObstacles[], int yObstacles[], int currentPosition, int row[], int column[]);
+bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows[], int snakeColumns[], int numObstacles, int xObstacles[], int yObstacles[]);
 bool isFoodIndex(int row, int column, int xFood, int yFood);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
@@ -68,7 +71,6 @@ bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]);
 
 int COLUMNS, *pCOLUMNS = &COLUMNS;
 int ROWS, *pROWS = &ROWS; //actual window size that will be used globally
-
 
 // main
 
@@ -83,9 +85,10 @@ int main() {
 	int snakeLength;
 	int currentPosition = 0;
 	string frame;
-	string food;
 	int xFood = 0, yFood = 0;
-	
+	int numObstacles = 0;
+	int xObstacles[8], yObstacles[8];
+
 	getWindowSize();
 	initRandom();
 	frame.reserve(2048);
@@ -99,11 +102,10 @@ int main() {
 			case 49:
 				clearScreen();
 
-				playGame(snakeLength, currentPosition, dRow, dCol, frame, row, column, difficulty, playerName, highScore, score, food, xFood, yFood);
+				playGame(snakeLength, currentPosition, dRow, dCol, frame, row, column, difficulty, playerName, highScore, score, xFood, yFood, numObstacles, xObstacles, yObstacles);
 				break;
 			case 50:
-				cout << "Changing difficulty...\n";
-				difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
+				switchDifficulty(difficulty, numObstacles);
 				clearScreen();
 				break;
 			case 51:
@@ -185,12 +187,29 @@ void clearScreen() {
     cout << "\033[2J\033[1;1H" << flush;
 }
 
+void switchDifficulty(int& difficulty, int &numObstacles)
+{
+	difficulty = difficulty % 3 + 1; // Cycle through difficulties while keeping it between 1 and 3
+	numObstacles = getNumObstaclesFromDifficulty(difficulty);
+	clearScreen();
+}
+
 string getDifficultyString(int difficulty) {
 	switch (difficulty) {
 		case 1: return "Easy";
 		case 2: return "Medium";
 		case 3: return "Hard";
 		default: return "Unknown";
+	}
+}
+
+int getNumObstaclesFromDifficulty(int difficulty)
+{
+	switch (difficulty) {
+		case 1: return 0;
+		case 2: return 4;
+		case 3: return 8;
+		default: return 0;
 	}
 }
 
@@ -276,13 +295,17 @@ int getPlayerChoice(int difficulty) {
 	return choice;
 }
 
-void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, string &food, int xFood, int yFood) {
+void playGame(int& snakeLength, int& currentPosition, int& dRow, int& dCol, string& frame, int row[], int column[], int& difficulty, string& playerName, int& highScore, int& score, int xFood, int yFood, int numObstacles, int xObstacles[], int yObstacles[]) {
+
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
+	initObstacles(numObstacles, xObstacles, yObstacles, xFood, yFood, currentPosition, row, column);
+	randomizeFoodPosition(xFood, yFood, numObstacles, xObstacles, yObstacles, currentPosition, row, column);
+
 	string reason = "";
-	randomiseFoodAttributes(xFood, yFood, currentPosition, row, column);
+
 	while (true) {
 		appendHud(frame, playerName, score, highScore, difficulty);
-		drawFrame(frame, currentPosition, row, column, xFood, yFood);
+		drawFrame(frame, currentPosition, row, column, xFood, yFood, numObstacles, xObstacles, yObstacles);
 		moveSnake(currentPosition, dRow, dCol, row, column, snakeLength);
 
 		if (hitsWall(currentPosition, row, column))
@@ -297,7 +320,7 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 			break;
 		}
 		if (ate(xFood, yFood, currentPosition, row, column)) {
-			randomiseFoodAttributes(xFood, yFood, currentPosition, row, column);
+			randomizeFoodPosition(xFood, yFood, numObstacles, xObstacles, yObstacles, currentPosition, row, column);
 			snakeLength++;
 		}
 		sleepMs(speedForDifficulty(difficulty));
@@ -409,7 +432,8 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 
 void drawFrame(string& frame, int& currentPosition,
 	int row[], int column[],
-	int xFood, int yFood) {
+	int xFood, int yFood,
+	int numObstacles, int xObstacles[], int yObstacles[]) {
 
 	hideCursor();
 
@@ -422,6 +446,17 @@ void drawFrame(string& frame, int& currentPosition,
 
 				frame.push_back('#');
 				continue;
+			}
+
+			bool drawn = false;
+
+			for (int k = 0; k < numObstacles; k++)
+			{
+				if (xObstacles[k] == j && yObstacles[k] == i)
+				{
+					frame.push_back('#');
+					drawn = true;
+				}
 			}
 
 			// Check head first
@@ -448,7 +483,7 @@ void drawFrame(string& frame, int& currentPosition,
 				frame.push_back('@');
 				resetColor(frame);
 			}
-			else {
+			else if (!drawn) {
 				frame.push_back(' ');
 			}
 		}
@@ -478,9 +513,32 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 	}
 }
 
-bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows[], int snakeColumns[]) {
+void initObstacles(int numObstacles, int xObstacles[], int yObstacles[], int xFood, int yFood, int currentPosition, int row[], int column[])
+{
+	for (int i = 0; i < numObstacles; i++) {
+		do {
+			xObstacles[i] = randomNumber(1, *pCOLUMNS - 3);
+			yObstacles[i] = randomNumber(2, *pROWS - 3);
+		} while (isOccupied(xFood, yFood, currentPosition, row, column, numObstacles, xObstacles, yObstacles));
+	}
+}
+
+bool isOccupied(int targetRow, int targetCol, int currentPosition,
+	int snakeRows[], int snakeColumns[], int numObstacles,
+	int xObstacles[], int yObstacles[]) {
+
+	// Check snake positions
 	for (int i = 0; i <= currentPosition; i++) {
-		if (snakeRows[i] == targetRow && snakeColumns[i] == targetCol) {
+		if (snakeRows[i] == targetRow &&
+			snakeColumns[i] == targetCol) {
+			return true;
+		}
+	}
+
+	// Check obstacle positions
+	for (int i = 0; i < numObstacles; i++) {
+		if (yObstacles[i] == targetRow &&
+			xObstacles[i] == targetCol) {
 			return true;
 		}
 	}
@@ -488,12 +546,12 @@ bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows
 	return false;
 }
 
-void randomiseFoodAttributes(int &xFood, int &yFood, int currentPosition, int row[], int column[]) {
+void randomizeFoodPosition(int &xFood, int &yFood, int numObstacles, int xObstacles[], int yObstacles[], int currentPosition, int row[], int column[]) {
 	// Keep generating coordinates until the food is not on the snake.
 	do {
 		xFood = randomNumber(1, *pCOLUMNS - 3);
 		yFood = randomNumber(2, *pROWS - 3);
-	} while (isOccupied(yFood, xFood, currentPosition, row, column));
+	} while (isOccupied(yFood, xFood, currentPosition, row, column, numObstacles, xObstacles, yObstacles));
 }
 
 bool isFoodIndex(int row, int column, int xFood, int yFood) {

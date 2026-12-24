@@ -473,8 +473,8 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 }
 
 void randomiseFoodAttributes(int xFood[], int yFood[]) {
-	xFood[0] = randomNumber(0, *pCOLUMNS);
-	yFood[0] = randomNumber(0, *pROWS);
+	xFood[0] = randomNumber(1, *pCOLUMNS-3);
+	yFood[0] = randomNumber(1, *pROWS-3);
 }
 
 bool isFoodIndex(int row, int column, int xFood[], int yFood[]) {

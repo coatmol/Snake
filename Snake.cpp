@@ -64,8 +64,9 @@ bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows
 bool isFoodIndex(int row, int column, int xFood, int yFood);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
-bool hitsSelf(int& currentPosition, int row[], int column[], int &snakeLength);
+bool hitsSelf(int &currentPosition, int row[], int column[], int &snakeLength);
 bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]);
+bool hitsObstacle(int numObstacles, int xObstacles[], int yObstacles[], int currentPosition, int row[], int column[]);
 
 // global pointer declarations
 
@@ -319,6 +320,13 @@ void playGame(int& snakeLength, int& currentPosition, int& dRow, int& dCol, stri
 			sleepMs(500);
 			break;
 		}
+		if (hitsObstacle(numObstacles, xObstacles, yObstacles, currentPosition, row, column))
+		{
+			reason = "You hit an obstacle!";
+			sleepMs(500);
+			break;
+		}
+
 		if (ate(xFood, yFood, currentPosition, row, column)) {
 			randomizeFoodPosition(xFood, yFood, numObstacles, xObstacles, yObstacles, currentPosition, row, column);
 			snakeLength++;
@@ -583,5 +591,16 @@ bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]) {
 	if (row[currentPosition] == yFood && column[currentPosition] == xFood) {
 		return true;
 	}
+	return false;
+}
+
+bool hitsObstacle(int numObstacles, int xObstacles[], int yObstacles[], int currentPosition, int row[], int column[])
+{
+	for (int i = 0; i < numObstacles; i++) {
+		if (row[currentPosition] == yObstacles[i] && column[currentPosition] == xObstacles[i]) {
+			return true;
+		}
+	}
+
 	return false;
 }

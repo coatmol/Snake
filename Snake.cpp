@@ -153,10 +153,10 @@ void sleepMs(int milliseconds) {
 
 int readArrowKeys() {
 	int input;
-	if (kbhit()) {
-		input = getch();
+	if (_kbhit()) {
+		input = _getch();
 		if (input == 0 || input == 224) {
-			return getch();
+			return _getch();
 		}
 	}
 	return -1;
@@ -212,7 +212,7 @@ int getPlayerChoice(int difficulty) {
 	int choice;
 	do {
 		cout << "Please select an option: ";
-		choice = getch();
+		choice = _getch();
 	} while (choice != 49 && choice != 50 && choice != 51); // 49, 50, and 51 are the code for one, two and three
 	return choice;
 }

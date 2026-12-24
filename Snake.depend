@@ -1,0 +1,10 @@
+# depslib dependency file v1.0
+1798102957 source:d:\dev\snake\snake.cpp
+	<iostream>
+	<string>
+	<cstdlib>
+	<ctime>
+	<Windows.h>
+	<conio.h>
+	<algorithm>
+

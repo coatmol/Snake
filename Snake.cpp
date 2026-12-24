@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <vector>
 #include <cstdlib>
 #include <ctime>
 #include <Windows.h>
@@ -135,8 +136,10 @@ void getWindowSize() {
 	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
 	*pCOLUMNS = (csbi.srWindow.Right - csbi.srWindow.Left + 1) / 2;
 	*pROWS = (csbi.srWindow.Bottom - csbi.srWindow.Top + 1) / 2;
+	*pROWS = (ROWS > 50) ? 50 : ROWS;
 	
 	*pCOLUMNS = (*pCOLUMNS > *pROWS * 2) ? *pROWS * 2 : *pCOLUMNS;
+	*pCOLUMNS = (COLUMNS > 50) ? 50 : COLUMNS;
 }
 
 void hideCursor() {
@@ -447,7 +450,6 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 	dRow = 0;
 }
 
-
 void drawFrame(string& frame, int& currentPosition,
 	int row[], int column[],
 	int xFood, int yFood,
@@ -544,7 +546,7 @@ void initObstacles(int numObstacles, int xObstacles[], int yObstacles[], int xFo
 		do {
 			xObstacles[i] = randomNumber(1, *pCOLUMNS - 3);
 			yObstacles[i] = randomNumber(2, *pROWS - 3);
-		} while (isOccupied(xFood, yFood, currentPosition, row, column, numObstacles, xObstacles, yObstacles));
+		} while (isOccupied(yObstacles[i], xObstacles[i], currentPosition, row, column, i, xObstacles, yObstacles)); // only check the i obstacles already placed
 	}
 }
 
@@ -595,7 +597,7 @@ bool hitsSelf(int& currentPosition, int row[], int column[], int& snakeLength) {
 	int headRow = row[currentPosition];
 	int headCol = column[currentPosition];
 
-	for (int i = currentPosition - 1; i >= currentPosition - snakeLength; i--) {
+	for (int i = currentPosition - 1; i >= 0; i--) {
 		if (headRow == row[i] && headCol == column[i]) {
 			return true;
 		}

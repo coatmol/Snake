@@ -25,7 +25,6 @@ const int COLOR_RED = 31;
 const int COLOR_GREEN = 32;
 const int COLOR_YELLOW = 33;
 const int COLOR_BLUE = 34;
-const int START_LEN = 3;
 
 // Function prototypes
 
@@ -59,6 +58,7 @@ void initialiseFoodAtrributes(int foodAmount, int xFood[], int yFood[]);
 bool isFoodIndex(int foodAmount, int row, int column, int xFood[], int yFood[]);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
+bool hitsSelf(int& currentPosition, int row[], int column[], int &snakeLength);
 
 // global pointer declarations
 
@@ -235,7 +235,7 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 		appendHud(frame, playerName, score, highScore, difficulty);
 		drawFrame(frame, currentPosition, row, column, foodAmount, xFood, yFood);
 		moveSnake(currentPosition, dRow, dCol, row, column, snakeLength);
-		if (hitsWall(currentPosition, row, column))
+		if (hitsWall(currentPosition, row, column) || hitsSelf(currentPosition, row, column, snakeLength))
 			break;
 		sleepMs(speedForDifficulty(difficulty));
 		int key = readArrowKeys();
@@ -434,4 +434,17 @@ bool hitsWall(int& currentPosition, int row[], int column[]) {
 
 	return (headRow <= 1 || headRow >= *pROWS - 2 ||
 		headCol <= 0 || headCol >= *pCOLUMNS - 1);
+}
+
+bool hitsSelf(int& currentPosition, int row[], int column[], int& snakeLength) {
+	int headRow = row[currentPosition];
+	int headCol = column[currentPosition];
+
+	for (int i = currentPosition - 1; i >= currentPosition - snakeLength; i--) {
+		if (headRow == row[i] && headCol == column[i]) {
+			return true;
+		}
+	}
+
+	return false;
 }

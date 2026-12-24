@@ -459,10 +459,17 @@ void drawFrame(string& frame, int& currentPosition,
 		for (int j = 0; j < *pCOLUMNS; j++) {
 
 			// Draw walls
-			if (i == 1 || i == *pROWS - 2 ||
-				j == 0 || j == *pCOLUMNS - 1) {
-
-				frame.push_back('#');
+			if ((i == 1 || i == *pROWS - 2) &&
+				(j == 0 || j == *pCOLUMNS - 1)) {
+				frame.push_back('+'); // Corners
+				continue;
+			}
+			if (i == 1 || i == *pROWS - 2) {
+				frame.push_back('-'); // Top and bottom walls
+				continue;
+			}
+			if (j == 0 || j == *pCOLUMNS - 1) {
+				frame.push_back('|'); // Left and right walls
 				continue;
 			}
 

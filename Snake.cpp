@@ -144,14 +144,8 @@ void getWindowSize() {
 }
 
 void hideCursor() {
-	HANDLE hStdOut = NULL;
-    CONSOLE_CURSOR_INFO curInfo;
-
-    hStdOut = GetStdHandle(STD_OUTPUT_HANDLE);
-    GetConsoleCursorInfo(hStdOut, &curInfo);
-    curInfo.bVisible = FALSE;
-    SetConsoleCursorInfo(hStdOut, &curInfo);
- }
+	std::cout << "\033[?25l";
+}
 
 void goToXY(int x, int y) {
 	// \033[y;xH moves the cursor to (x, y)

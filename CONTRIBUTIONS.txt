@@ -1,0 +1,51 @@
+function contributions (team member distribution) [37 total functions]
+
+Omar Osama:
+initRandom()
+randomNumber()
+setColor()
+resetColor()
+showWelcome()
+isFoodIndex()
+dirToDelta()
+
+Belal Wael:
+hideCursor()
+sleepMs()
+clearScreen()
+showGameOver()
+dirFromKey()
+deltaToDir()
+playGame()
+
+Mostafa Ahmed:
+goToXY()
+readArrowKeys()
+switchDifficulty()
+getDifficultyString()
+getNumObstaclesFromDifficulty()
+getPlayerChoice()
+isReverse()
+
+Abdulhameed Mohamed:
+getWindowSize()
+drawFrame()
+initSnake()
+moveSnake()
+deleteFirstItemArray()
+randomizeFoodPosition()
+isFoodIndex()
+ate()
+main()
+
+Omar Ahmed Elgohary:
+playGame()
+appendHud()
+drawFrame()
+speedForDifficulty()
+initObstacles()
+isOccupied()
+hitsSelf()
+hitsWall()
+hitsObstacle()
+gameFinished()

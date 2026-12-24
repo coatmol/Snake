@@ -43,7 +43,7 @@ string getDifficultyString(int difficulty);
 void showWelcome(int &highScore, string &playerName);
 void showGameOver(string& playerName, int& score, int& highScore, int& difficulty, string& reason);
 int getPlayerChoice(int difficulty);
-void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int foodAmount, string &food, int xFood[], int yFood[]);
+void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, string &food, int xFood, int yFood);
 
 int randomNumber(int min, int max);
 void appendHud(string &frame, string &playerName, int &score, int &highScore, int &difficulty);
@@ -53,15 +53,15 @@ int deltaToDir(int& dRow, int& dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int row[], int column[]);
-void drawFrame(string &frame, int &currentPosition, int row[], int column[], int foodAmount, int xFood[], int yFood[]);
+void drawFrame(string &frame, int &currentPosition, int row[], int column[], int xFood, int yFood);
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength);
 void deleteFirstItemArray(int arr[], int &currentPosition);
-void randomiseFoodAttributes(int xFood[], int yFood[]);
-bool isFoodIndex(int row, int column, int xFood[], int yFood[]);
+void randomiseFoodAttributes(int &xFood, int &yFood);
+bool isFoodIndex(int row, int column, int xFood, int yFood);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
 bool hitsSelf(int& currentPosition, int row[], int column[], int &snakeLength);
-bool ate(int xFood[], int yFood[], int currentPosition, int row[], int column[]);
+bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]);
 
 // global pointer declarations
 
@@ -83,8 +83,7 @@ int main() {
 	int currentPosition = 0;
 	string frame;
 	string food;
-	int foodAmount = 7;
-	int xFood[7], yFood[7];
+	int xFood = 0, yFood = 0;
 	
 	getWindowSize();
 	initRandom();
@@ -99,7 +98,7 @@ int main() {
 			case 49:
 				clearScreen();
 
-				playGame(snakeLength, currentPosition, dRow, dCol, frame, row, column, difficulty, playerName, highScore, score, foodAmount, food, xFood, yFood);
+				playGame(snakeLength, currentPosition, dRow, dCol, frame, row, column, difficulty, playerName, highScore, score, food, xFood, yFood);
 				break;
 			case 50:
 				cout << "Changing difficulty...\n";
@@ -131,6 +130,8 @@ void getWindowSize() {
 	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
 	*pCOLUMNS = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 	*pROWS = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+	
+	*pCOLUMNS = (*pCOLUMNS > *pROWS * 2) ? *pROWS * 2 : *pCOLUMNS;
 }
 
 void hideCursor() {
@@ -274,22 +275,24 @@ int getPlayerChoice(int difficulty) {
 	return choice;
 }
 
-void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int foodAmount, string &food, int xFood[], int yFood[]) {
+void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, string &food, int xFood, int yFood) {
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
 	string reason = "";
 	randomiseFoodAttributes(xFood, yFood);
 	while (true) {
 		appendHud(frame, playerName, score, highScore, difficulty);
-		drawFrame(frame, currentPosition, row, column, foodAmount, xFood, yFood);
+		drawFrame(frame, currentPosition, row, column, xFood, yFood);
 		moveSnake(currentPosition, dRow, dCol, row, column, snakeLength);
 
 		if (hitsWall(currentPosition, row, column))
 		{
 			reason = "You hit a wall!";
+			sleepMs(250);
 			break;
 		}
 		if (hitsSelf(currentPosition, row, column, snakeLength)) {
 			reason = "You ate yourself!";
+			sleepMs(250);
 			break;
 		}
 		if (ate(xFood, yFood, currentPosition, row, column)) {
@@ -402,8 +405,8 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 
 
 void drawFrame(string& frame, int& currentPosition,
-	int row[], int column[], int foodAmount,
-	int xFood[], int yFood[]) {
+	int row[], int column[],
+	int xFood, int yFood) {
 
 	hideCursor();
 
@@ -472,16 +475,13 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 	}
 }
 
-void randomiseFoodAttributes(int xFood[], int yFood[]) {
-	xFood[0] = randomNumber(1, *pCOLUMNS-3);
-	yFood[0] = randomNumber(1, *pROWS-3);
+void randomiseFoodAttributes(int &xFood, int &yFood) {
+	xFood = randomNumber(1, *pCOLUMNS-3);
+	yFood = randomNumber(1, *pROWS-3);
 }
 
-bool isFoodIndex(int row, int column, int xFood[], int yFood[]) {
-	if (row == yFood[0] && column == xFood[0]) {
-		return true;
-	}
-	return false;
+bool isFoodIndex(int row, int column, int xFood, int yFood) {
+	return row == yFood && column == xFood;
 }
 
 bool hitsWall(int& currentPosition, int row[], int column[]) {
@@ -505,8 +505,8 @@ bool hitsSelf(int& currentPosition, int row[], int column[], int& snakeLength) {
 	return false;
 }
 
-bool ate(int xFood[], int yFood[], int currentPosition, int row[], int column[]) {
-	if (row[currentPosition] == yFood[0] && column[currentPosition] == xFood[0]) {
+bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]) {
+	if (row[currentPosition] == yFood && column[currentPosition] == xFood) {
 		return true;
 	}
 	return false;

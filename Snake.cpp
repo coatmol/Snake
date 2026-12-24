@@ -67,6 +67,7 @@ bool hitsWall(int &currentPosition, int row[], int column[]);
 bool hitsSelf(int &currentPosition, int row[], int column[], int &snakeLength);
 bool ate(int xFood, int yFood, int currentPosition, int row[], int column[]);
 bool hitsObstacle(int numObstacles, int xObstacles[], int yObstacles[], int currentPosition, int row[], int column[]);
+bool gameFinished(int numObstacles, int snakeLength);
 
 // global pointer declarations
 
@@ -96,11 +97,11 @@ int main() {
 	frame.clear();
 
 	int choice;
-	showWelcome(highScore, playerName);
 	do {
 		choice = getPlayerChoice(difficulty);
 		switch (choice) {
 			case 49:
+				showWelcome(highScore, playerName);
 				clearScreen();
 
 				playGame(snakeLength, currentPosition, dRow, dCol, frame, row, column, difficulty, playerName, highScore, score, xFood, yFood, numObstacles, xObstacles, yObstacles);
@@ -329,8 +330,17 @@ void playGame(int& snakeLength, int& currentPosition, int& dRow, int& dCol, stri
 
 		if (ate(xFood, yFood, currentPosition, row, column)) {
 			randomizeFoodPosition(xFood, yFood, numObstacles, xObstacles, yObstacles, currentPosition, row, column);
+			score++;
 			snakeLength++;
 		}
+
+		if (gameFinished(numObstacles, snakeLength))
+		{
+			reason = "YOU WON! CONGRATULATIONS!";
+			sleepMs(1000);
+			break;
+		}
+
 		sleepMs(speedForDifficulty(difficulty));
 		int key = readArrowKeys();
 		int dir = dirFromKey(key);
@@ -603,4 +613,12 @@ bool hitsObstacle(int numObstacles, int xObstacles[], int yObstacles[], int curr
 	}
 
 	return false;
+}
+
+bool gameFinished(int numObstacles, int snakeLength)
+{
+	int totalCells = (ROWS - 4) * (COLUMNS - 2);
+	int availableCells = totalCells - numObstacles;
+
+	return snakeLength + 1 >= availableCells;
 }

@@ -3,9 +3,13 @@
 ## Main Features:
 
 *variable difficulty
+<br/>
 *obstacles
+<br/>
 *colored elements
+<br/>
 *high score
+<br/>
 
 ## Some Important Functions:
 

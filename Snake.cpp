@@ -96,6 +96,7 @@ int main() {
 	initRandom();
 	frame.reserve(2048);
 	frame.clear();
+	clearScreen();
 
 	int choice;
 	do {
@@ -301,7 +302,7 @@ int getPlayerChoice(int difficulty) {
 }
 
 void playGame(int& snakeLength, int& currentPosition, int& dRow, int& dCol, string& frame, int row[], int column[], int& difficulty, string& playerName, int& highScore, int& score, int xFood, int yFood, int numObstacles, int xObstacles[], int yObstacles[]) {
-
+	clearScreen();
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
 	initObstacles(numObstacles, xObstacles, yObstacles, xFood, yFood, currentPosition, row, column);
 	randomizeFoodPosition(xFood, yFood, numObstacles, xObstacles, yObstacles, currentPosition, row, column);

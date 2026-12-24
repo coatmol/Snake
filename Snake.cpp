@@ -25,6 +25,7 @@ const int COLOR_RED = 31;
 const int COLOR_GREEN = 32;
 const int COLOR_YELLOW = 33;
 const int COLOR_BLUE = 34;
+const int START_LEN = 3;
 
 // Function prototypes
 
@@ -55,11 +56,12 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 void drawFrame(string &frame, int &currentPosition, int row[], int column[], int foodAmount, int xFood[], int yFood[]);
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength);
 void deleteFirstItemArray(int arr[], int &currentPosition);
-void initialiseFoodAtrributes(int foodAmount, int xFood[], int yFood[]);
-bool isFoodIndex(int foodAmount, int row, int column, int xFood[], int yFood[]);
+void randomiseFoodAttributes(int xFood[], int yFood[]);
+bool isFoodIndex(int row, int column, int xFood[], int yFood[]);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
 bool hitsSelf(int& currentPosition, int row[], int column[], int &snakeLength);
+bool ate(int xFood[], int yFood[], int currentPosition, int row[], int column[]);
 
 // global pointer declarations
 
@@ -274,8 +276,8 @@ int getPlayerChoice(int difficulty) {
 
 void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int foodAmount, string &food, int xFood[], int yFood[]) {
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
-	initialiseFoodAtrributes(foodAmount, xFood, yFood);
 	string reason = "";
+	randomiseFoodAttributes(xFood, yFood);
 	while (true) {
 		appendHud(frame, playerName, score, highScore, difficulty);
 		drawFrame(frame, currentPosition, row, column, foodAmount, xFood, yFood);
@@ -290,7 +292,10 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 			reason = "You ate yourself!";
 			break;
 		}
-		
+		if (ate(xFood, yFood, currentPosition, row, column)) {
+			randomiseFoodAttributes(xFood, yFood);
+			snakeLength++;
+		}
 		sleepMs(speedForDifficulty(difficulty));
 		int key = readArrowKeys();
 		int dir = dirFromKey(key);
@@ -385,7 +390,7 @@ int speedForDifficulty(int difficulty) {
 
 //initializes the head of snake at position (ROWS / 2) + snakeLength
 void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int row[], int column[]) {
-	snakeLength = 3;
+	snakeLength = START_LEN;
 	currentPosition = snakeLength; //head index = snakeLength
 	for(int i = 0; i <= snakeLength; i++) {
 		row[i] = (*pROWS / 2);
@@ -432,7 +437,7 @@ void drawFrame(string& frame, int& currentPosition,
 				frame.push_back(isHead ? 'o' : '*');
 				resetColor(frame);
 			}
-			else if (isFoodIndex(foodAmount, i, j, xFood, yFood)) {
+			else if (isFoodIndex(i, j, xFood, yFood)) {
 				setColor(frame, COLOR_RED);
 				frame.push_back('@');
 				resetColor(frame);
@@ -467,18 +472,14 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 	}
 }
 
-void initialiseFoodAtrributes(int foodAmount, int xFood[], int yFood[]) {
-	for (int i = 0; i <= foodAmount; i++) {
-		xFood[i] = randomNumber(0, *pCOLUMNS);
-		yFood[i] = randomNumber(0, *pROWS);
-	}
+void randomiseFoodAttributes(int xFood[], int yFood[]) {
+	xFood[0] = randomNumber(0, *pCOLUMNS);
+	yFood[0] = randomNumber(0, *pROWS);
 }
 
-bool isFoodIndex(int foodAmount, int row, int column, int xFood[], int yFood[]) {
-	for (int k = 0; k <= foodAmount; k++) {
-		if (row == yFood[k] && column == xFood[k]) {
-			return true;
-		}
+bool isFoodIndex(int row, int column, int xFood[], int yFood[]) {
+	if (row == yFood[0] && column == xFood[0]) {
+		return true;
 	}
 	return false;
 }
@@ -501,5 +502,12 @@ bool hitsSelf(int& currentPosition, int row[], int column[], int& snakeLength) {
 		}
 	}
 
+	return false;
+}
+
+bool ate(int xFood[], int yFood[], int currentPosition, int row[], int column[]) {
+	if (row[currentPosition] == yFood[0] && column[currentPosition] == xFood[0]) {
+		return true;
+	}
 	return false;
 }

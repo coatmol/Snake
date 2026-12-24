@@ -56,7 +56,8 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 void drawFrame(string &frame, int &currentPosition, int row[], int column[], int xFood, int yFood);
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength);
 void deleteFirstItemArray(int arr[], int &currentPosition);
-void randomiseFoodAttributes(int &xFood, int &yFood);
+void randomiseFoodAttributes(int& xFood, int& yFood, int currentPosition, int row[], int column[]);
+bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows[], int snakeColumns[]);
 bool isFoodIndex(int row, int column, int xFood, int yFood);
 
 bool hitsWall(int &currentPosition, int row[], int column[]);
@@ -128,8 +129,8 @@ void initRandom()
 void getWindowSize() {
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
 	GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
-	*pCOLUMNS = csbi.srWindow.Right - csbi.srWindow.Left + 1;
-	*pROWS = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+	*pCOLUMNS = (csbi.srWindow.Right - csbi.srWindow.Left + 1) / 2;
+	*pROWS = (csbi.srWindow.Bottom - csbi.srWindow.Top + 1) / 2;
 	
 	*pCOLUMNS = (*pCOLUMNS > *pROWS * 2) ? *pROWS * 2 : *pCOLUMNS;
 }
@@ -235,9 +236,9 @@ void showGameOver(string& playerName, int& score,
 	cout << "|=========================================|\n";
 	cout << "|                                         |\n";
 
-	cout << "\033[31m";
+	cout << "\033[31m"; // red color
 	cout << "|                GAME OVER                |\n";
-	cout << "\033[0m";
+	cout << "\033[0m"; // reset color
 
 	cout << "| " << reason
 		<< string(40 - reason.length(), ' ') << "|\n";
@@ -248,9 +249,9 @@ void showGameOver(string& playerName, int& score,
 	cout << "| High Score:   " << highScore << "\n";
 
 	if (newHighScore) {
-		cout << "\033[32m";
+		cout << "\033[32m"; // green color
 		cout << "|             NEW HIGH SCORE!             |\n";
-		cout << "\033[0m";
+		cout << "\033[0m"; // reset color
 	}
 
 	cout << "| Difficulty:   " << getDifficultyString(difficulty) << "\n";
@@ -278,7 +279,7 @@ int getPlayerChoice(int difficulty) {
 void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, string &food, int xFood, int yFood) {
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
 	string reason = "";
-	randomiseFoodAttributes(xFood, yFood);
+	randomiseFoodAttributes(xFood, yFood, currentPosition, row, column);
 	while (true) {
 		appendHud(frame, playerName, score, highScore, difficulty);
 		drawFrame(frame, currentPosition, row, column, xFood, yFood);
@@ -287,16 +288,16 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 		if (hitsWall(currentPosition, row, column))
 		{
 			reason = "You hit a wall!";
-			sleepMs(250);
+			sleepMs(500);
 			break;
 		}
 		if (hitsSelf(currentPosition, row, column, snakeLength)) {
 			reason = "You ate yourself!";
-			sleepMs(250);
+			sleepMs(500);
 			break;
 		}
 		if (ate(xFood, yFood, currentPosition, row, column)) {
-			randomiseFoodAttributes(xFood, yFood);
+			randomiseFoodAttributes(xFood, yFood, currentPosition, row, column);
 			snakeLength++;
 		}
 		sleepMs(speedForDifficulty(difficulty));
@@ -306,6 +307,8 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 		if (!isReverse(dir, currentDir)) // if the requested direction is opposite to the current direction, don't change direction
 			dirToDelta(dir, dRow, dCol);
 	}
+
+	readArrowKeys(); // used in this case to discard keys pressed during gameplay (clears input buffer)
 	showGameOver(playerName, score, highScore, difficulty, reason);
 }
 
@@ -475,9 +478,22 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 	}
 }
 
-void randomiseFoodAttributes(int &xFood, int &yFood) {
-	xFood = randomNumber(1, *pCOLUMNS-3);
-	yFood = randomNumber(1, *pROWS-3);
+bool isOccupied(int targetRow, int targetCol, int currentPosition, int snakeRows[], int snakeColumns[]) {
+	for (int i = 0; i <= currentPosition; i++) {
+		if (snakeRows[i] == targetRow && snakeColumns[i] == targetCol) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void randomiseFoodAttributes(int &xFood, int &yFood, int currentPosition, int row[], int column[]) {
+	// Keep generating coordinates until the food is not on the snake.
+	do {
+		xFood = randomNumber(1, *pCOLUMNS - 3);
+		yFood = randomNumber(2, *pROWS - 3);
+	} while (isOccupied(yFood, xFood, currentPosition, row, column));
 }
 
 bool isFoodIndex(int row, int column, int xFood, int yFood) {

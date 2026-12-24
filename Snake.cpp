@@ -40,6 +40,7 @@ int readArrowKeys();
 void clearScreen();
 string getDifficultyString(int difficulty);
 void showWelcome(int &highScore, string &playerName);
+void showGameOver(string& playerName, int& score, int& highScore, int& difficulty, string& reason);
 int getPlayerChoice(int difficulty);
 void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int foodAmount, string &food, int xFood[], int yFood[]);
 
@@ -215,6 +216,49 @@ void showWelcome(int &highScore, string &playerName) {
 	cout << "\nGood luck, " << playerName << "!\n\n";
 }
 
+void showGameOver(string& playerName, int& score,
+	int& highScore, int& difficulty, string& reason) {
+
+	clearScreen();
+
+	bool newHighScore = score > highScore;
+
+	if (newHighScore)
+		highScore = score;
+
+	cout << "+-----------------------------------------+\n";
+	cout << "|=========================================|\n";
+	cout << "|           S N A K E   G A M E           |\n";
+	cout << "|=========================================|\n";
+	cout << "|                                         |\n";
+
+	cout << "\033[31m";
+	cout << "|                GAME OVER                |\n";
+	cout << "\033[0m";
+
+	cout << "| " << reason
+		<< string(40 - reason.length(), ' ') << "|\n";
+
+	cout << "|                                         |\n";
+	cout << "| Player:       " << playerName << "\n";
+	cout << "| Final Score:  " << score << "\n";
+	cout << "| High Score:   " << highScore << "\n";
+
+	if (newHighScore) {
+		cout << "\033[32m";
+		cout << "|             NEW HIGH SCORE!             |\n";
+		cout << "\033[0m";
+	}
+
+	cout << "| Difficulty:   " << getDifficultyString(difficulty) << "\n";
+	cout << "|                                         |\n";
+	cout << "|       Press any key to continue         |\n";
+	cout << "+-----------------------------------------+\n";
+
+	_getch();
+	clearScreen();
+}
+
 int getPlayerChoice(int difficulty) {
 	cout << "Welcome to Snake Game!\n";
 	cout << "1. Start Game\n";
@@ -231,12 +275,22 @@ int getPlayerChoice(int difficulty) {
 void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, string &frame, int row[], int column[], int &difficulty, string &playerName, int &highScore, int &score, int foodAmount, string &food, int xFood[], int yFood[]) {
 	initSnake(snakeLength, currentPosition, dCol, dRow, row, column);
 	initialiseFoodAtrributes(foodAmount, xFood, yFood);
+	string reason = "";
 	while (true) {
 		appendHud(frame, playerName, score, highScore, difficulty);
 		drawFrame(frame, currentPosition, row, column, foodAmount, xFood, yFood);
 		moveSnake(currentPosition, dRow, dCol, row, column, snakeLength);
-		if (hitsWall(currentPosition, row, column) || hitsSelf(currentPosition, row, column, snakeLength))
+
+		if (hitsWall(currentPosition, row, column))
+		{
+			reason = "You hit a wall!";
 			break;
+		}
+		if (hitsSelf(currentPosition, row, column, snakeLength)) {
+			reason = "You ate yourself!";
+			break;
+		}
+		
 		sleepMs(speedForDifficulty(difficulty));
 		int key = readArrowKeys();
 		int dir = dirFromKey(key);
@@ -244,6 +298,7 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 		if (!isReverse(dir, currentDir)) // if the requested direction is opposite to the current direction, don't change direction
 			dirToDelta(dir, dRow, dCol);
 	}
+	showGameOver(playerName, score, highScore, difficulty, reason);
 }
 
 // Generates a random number from min-max

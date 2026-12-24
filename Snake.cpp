@@ -33,8 +33,8 @@ void initRandom();
 void getWindowSize();
 void hideCursor();
 void goToXY(int x, int y);
-void setColor(int color);
-void resetColor();
+void setColor(string& frame, int color);
+void resetColor(string &frame);
 void sleepMs(int milliseconds);
 int readArrowKeys();
 
@@ -48,12 +48,15 @@ int randomNumber(int min, int max);
 void appendHud(string &frame, string &playerName, int &score, int &highScore, int &difficulty);
 int dirFromKey(int key);
 void dirToDelta(int dir, int &dRow, int &dCol);
+int deltaToDir(int& dRow, int& dCol);
 bool isReverse(int currentDir, int newDir);
 int speedForDifficulty(int difficulty);
 void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int row[], int column[]);
 void drawFrame(string &frame, int &currentPosition, int row[], int column[]);
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength);
 void deleteFirstItemArray(int arr[], int &currentPosition);
+
+bool hitsWall(int &currentPosition, int row[], int column[]);
 
 // global pointer declarations
 
@@ -137,14 +140,14 @@ void goToXY(int x, int y) {
 	cout << "\033[" << y << ";" << x << "H" << flush;
 }
 
-void setColor(int color) {
+void setColor(string & frame, int color) {
 	// \033[<color>m sets the text color
-	cout << "\033[" << color << "m" << flush;
+	frame.append("\033[" + to_string(color) + "m");
 }
 
-void resetColor() {
+void resetColor(string &frame) {
 	// \033[0m resets the text color to default
-	cout << "\033[0m" << flush;
+	frame.append("\033[0m");
 }
 
 void sleepMs(int milliseconds) {
@@ -153,10 +156,13 @@ void sleepMs(int milliseconds) {
 
 int readArrowKeys() {
 	int input;
-	if (_kbhit()) {
+	while (_kbhit()) {
 		input = _getch();
-		if (input == 0 || input == 224) {
+		if (input == 0 || input == 224) { // arrow keys return 2 bytes
 			return _getch();
+		}
+		else { // if input isn't an arrow key, return it
+			return input;
 		}
 	}
 	return -1;
@@ -165,7 +171,7 @@ int readArrowKeys() {
 // Main loop functions
 
 void clearScreen() {
-    // \033[2J clears the screen, \033[1;1H moves the cursor to the top-left
+	// \033[2J clears the screen, \033[1;1H moves the cursor to the top-left
     cout << "\033[2J\033[1;1H" << flush;
 }
 
@@ -223,10 +229,14 @@ void playGame(int &snakeLength, int &currentPosition, int &dRow, int &dCol, stri
 		appendHud(frame, playerName, score, highScore, difficulty);
 		drawFrame(frame, currentPosition, row, column);
 		moveSnake(currentPosition, dRow, dCol, row, column, snakeLength);
+		if (hitsWall(currentPosition, row, column))
+			break;
 		sleepMs(speedForDifficulty(difficulty));
 		int key = readArrowKeys();
 		int dir = dirFromKey(key);
-		dirToDelta(dir, dRow, dCol);
+		int currentDir = deltaToDir(dRow, dCol);
+		if (!isReverse(dir, currentDir)) // if the requested direction is opposite to the current direction, don't change direction
+			dirToDelta(dir, dRow, dCol);
 	}
 }
 
@@ -244,23 +254,27 @@ void appendHud(string &frame, string &playerName, int &score, int &highScore, in
 	frame.append(to_string(score));
 	frame.append(" | High Score: ");
 	frame.append(to_string(highScore));
-	setColor(difficulty == 3 ? COLOR_RED : COLOR_YELLOW);
+	setColor(frame, difficulty == 3 ? COLOR_RED : COLOR_YELLOW);
 	frame.append(" | Difficulty: ");
 	frame.append(getDifficultyString(difficulty));
 	frame.append("\n");
-	resetColor(); // Reset the color
+	resetColor(frame); // Reset the color
 }
 
 // Returns the direction based on the key pressed. Returns -1 if the key is invalid.
 int dirFromKey(int key) {
 	switch (key) {
 	case ARROW_UP:
+	case 'w':
 		return DIR_UP;
 	case ARROW_DOWN:
+	case 's':
 		return DIR_DOWN;
 	case ARROW_LEFT:
+	case 'a':
 		return DIR_LEFT;
 	case ARROW_RIGHT:
+	case 'd':
 		return DIR_RIGHT;
 	default:
 		return -1; // Invalid key
@@ -275,6 +289,19 @@ void dirToDelta(int dir, int &dRow, int &dCol) {
 		case DIR_DOWN: dRow = 1, dCol = 0; break;
 		case DIR_LEFT: dRow = 0, dCol = -1; break;
 	}
+}
+
+// switches dRow and dCol back to int dir (reverses dirToDelta)
+int deltaToDir(int& dRow, int& dCol)
+{
+	if (dRow == -1)
+		return DIR_UP;
+	else if (dCol == 1)
+		return DIR_RIGHT;
+	else if (dRow == 1)
+		return DIR_DOWN;
+	else
+		return DIR_LEFT;
 }
 
 // Returns true if the new direction is the reverse of the current direction. (Use to prevent the snake from reversing into itself)
@@ -310,26 +337,33 @@ void initSnake(int &snakeLength, int &currentPosition, int &dCol, int &dRow, int
 void drawFrame(string &frame, int &currentPosition, int row[], int column[]) {
 	hideCursor();
 	
-	bool isIndex = false;
-	for(int i = 1; i < *pROWS-1; i++) { // starts from the second row (to not overwrite HUD)
-		for(int j = 0; j < *pCOLUMNS; j++) {
-			isIndex = false;
-			for (int k = 0; k <= currentPosition; k++) {
-				if (i == row[k] && j == column[k]) {
-					frame.append("*");
-					isIndex = true;
-				}
+	bool isHead = false;
+	for (int i = 1; i < *pROWS - 1; i++) {
+		for (int j = 0; j < *pCOLUMNS; j++) {
+			if (i == 1 || i == *pROWS - 2 || j == 0 || j == *pCOLUMNS - 1) {
+				frame.push_back('#');
 			}
-			if (!isIndex) {
-				frame.append(" ");
+			else {
+				bool isSnake = false;
+				for (int k = 0; k <= currentPosition; k++) {
+					if (i == row[k] && j == column[k]) {
+						isSnake = true;
+						isHead = k == currentPosition;
+						break; // Prevents duplicate '*' when segments overlap!
+					}
+				}
+				setColor(frame, COLOR_GREEN);
+				frame.push_back(isSnake ? (isHead ? 'o' : '*') : ' ');
+				resetColor(frame);
 			}
 		}
-		frame.append("\n");
+		if (i < *pROWS - 2) {
+			frame.push_back('\n');
+		}
 	}
 	cout << frame;
 	frame.clear();
 }
-
 
 void moveSnake(int &currentPosition, int &dRow, int &dCol, int row[], int column[], int &snakeLength) {
 	row[currentPosition+1] = row[currentPosition] + dRow;
@@ -346,4 +380,12 @@ void deleteFirstItemArray(int arr[], int &currentPosition) {
 	for (int j = 0; j < currentPosition; j++) {
 		arr[j] = arr[j + 1];
 	}
+}
+
+bool hitsWall(int &currentPosition, int row[], int column[]) {
+	int headRow = row[currentPosition];
+	int headCol = column[currentPosition];
+
+	return (headRow <= 1 || headRow >= *pROWS - 2 ||
+		headCol <= 0 || headCol >= *pCOLUMNS - 1);
 }
